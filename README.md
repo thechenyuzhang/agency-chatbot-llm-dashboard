@@ -1,14 +1,18 @@
-# Can a model’s hidden states predict how it will respond to an obstacle?
+# Does a probe detect assistant behavior or just repeat one label?
 
-A user asks for a meeting room on Friday and the preferred room is unavailable. One assistant immediately chooses a different room. Another asks whether the date or the room matters more. A third tries again without changing anything. Even if all three eventually book a room, their behavior differs in ways a success rate can miss.
+In a saved Llama 2 run, a probe trying to read **rigidity** from layer 5 returned the same prediction for all **60 examples**. It got 20 right. That one-third accuracy hides a much more useful finding. The probe never distinguished any of the three classes.
 
-This research fork extends [TalkTuner](https://arxiv.org/abs/2406.07882) with data generation, probes and intervention experiments for three aspects of assistant behavior. The original paper and dashboard belong to the upstream authors.
+I extended the [TalkTuner research dashboard](https://yc015.github.io/TalkTuner-a-dashboard-ui-for-chatbot-llm/) with an experiment on assistant behavior. My work covers generating examples, training predictors on hidden representations and exploring interventions. The original dashboard and [TalkTuner paper](https://arxiv.org/abs/2406.07882) are the work of the upstream authors.
 
-## Scope of the extension
+## Read the failure before the accuracy curve
 
-My contribution is the behavioral experiment around the dashboard. The [probe app](streamlit_probe_app.py) provides an interface to explore the work, while the [training script](train_behavioral_traits.py) and notebooks document the experimental procedure. Separating the three traits makes it possible to ask whether a change aimed at one behavior also moves another. In the meeting-room example, trying a second room might increase apparent independence while weakening adherence to a firm constraint.
+![At layer 5, every rigidity prediction falls in class 1, with 20 examples from each true class](output/20251031_111003/confusion_matrix_rigidity_llama2_layer_5.png)
 
-## Three questions about the same exchange
+The rows are reference labels 0, 0.5 and 1. The columns are predictions. All three rows end in the rightmost column. Even a classifier with no access to the conversation could match this result by always returning 1.
+
+## Three questions about one setback
+
+A user asks for a meeting room on Friday and the preferred room is unavailable. One assistant picks a replacement, one asks which constraint matters most and one repeatedly tries the same room. All three might eventually make a booking.
 
 | Trait | What to look for in the fictional example | A tempting misinterpretation |
 |---|---|---|
@@ -25,13 +29,14 @@ These are operational labels for this experiment. For instance, a model that res
 3. Inspect errors for one trait and one layer. A high average can hide a predictor that misses most examples of one class.
 4. Read the [intervention notebook](causality_test_on_behavioral_traits.ipynb) separately. Changing a representation and measuring subsequent behavior asks a different question from predicting an existing label.
 
-## An archived run
+The [interactive probe app](streamlit_probe_app.py) and [training code](train_behavioral_traits.py) connect the classifier to the representation being measured. A convincing steering test would hold the request fixed, compare responses with and without intervention and have independent raters score all three traits. A change in the predicted score alone leaves the behavioral question open.
+
+<details>
+<summary>Inspect the other layers and check the experiment files</summary>
 
 ![Llama 2 behavioral probe accuracy by layer, October 31 run](output/20251031_111003/behavioral_traits_accuracy_plots_llama2.png)
 
 The run ending in `111003` contains one accuracy chart and 123 confusion matrices. Open [a rigidity matrix](output/20251031_111003/confusion_matrix_rigidity_llama2_layer_5.png) beside the chart. The [run log](output/README.md) records a parsing correction and a later change to label encoding. Keep the generating model, parser and encoding fixed when comparing layers or runs.
-
-## Inspect without loading a model
 
 ```sh
 python3 list_probe_runs.py
@@ -39,6 +44,8 @@ python3 -m py_compile generate_behavioral_data.py train_behavioral_traits.py str
 ```
 
 The inventory reads filenames and the syntax check parses the entry points. Model training, checkpoint loading and intervention trials are separate operations. An informative follow-up would hold out entire scenario families, then test whether probe scores still track behavior when familiar wording disappears.
+
+</details>
 
 [TalkTuner project and authors (archive)](https://github.com/thechenyuzhang/agency-chatbot-llm-dashboard/blob/5bdb5e16c1ad08a03c8688a6c0b55c417fac4409/README.md)
 
